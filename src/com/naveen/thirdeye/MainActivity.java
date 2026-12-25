@@ -1,4 +1,4 @@
-package com.naveen.cheyyi;
+package com.naveen.thirdeye;
 
 import android.Manifest;
 import android.app.Activity;
@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        sp = getSharedPreferences("cheyyi", 0);
+        sp = getSharedPreferences("thirdeye", 0);
         ScrollView sv = new ScrollView(this);
         sv.setFitsSystemWindows(true);
         LinearLayout v = new LinearLayout(this);
@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams tp = margin(16);
         tp.height = dp(76);
         v.addView(talk, tp);
-        v.addView(text("మాట్లాడు నొక్కి ఏ యాప్‌లోనైనా పని చెప్పండి. “ఆగు” అంటే ఆగుతుంది. పాట లేదా వీడియో నడుస్తుంటే ముందు “చెయ్యి” అని మొదలుపెట్టండి.", 15, MUTED), margin(10));
+        v.addView(text("మాట్లాడు నొక్కి ఏ యాప్‌లోనైనా పని చెప్పండి. “ఆగు” అంటే ఆగుతుంది. పాట లేదా వీడియో నడుస్తుంటే ముందు “థర్డ్ ఐ” అని మొదలుపెట్టండి.", 15, MUTED), margin(10));
 
         command = new EditText(this);
         command.setHint("ఉదా: YouTube లో ఘంటసాల పాటలు వెతుకు");
@@ -92,9 +92,9 @@ public class MainActivity extends Activity {
         serviceBtn = button("Accessibility ఆన్ చేయండి", "#FFFFFF", LEAF, new View.OnClickListener() { public void onClick(View x) { consent(); } });
         setup.addView(serviceBtn, tall(8));
 
-        setup.addView(button("పేమెంట్ ముందు Cheyyi ఆఫ్ చెయ్యి", "#FFFFFF", LEAF, new View.OnClickListener() { public void onClick(View x) {
+        setup.addView(button("పేమెంట్ ముందు Third Eye ఆఫ్ చెయ్యి", "#FFFFFF", LEAF, new View.OnClickListener() { public void onClick(View x) {
             AgentService a = AgentService.live;
-            if (a == null) toast("ఇప్పటికే ఆఫ్‌లో ఉంది"); else { a.turnOff("Cheyyi ఆఫ్ అయ్యింది"); onResume(); }
+            if (a == null) toast("ఇప్పటికే ఆఫ్‌లో ఉంది"); else { a.turnOff("Third Eye ఆఫ్ అయ్యింది"); onResume(); }
         } }), tall(8));
 
         setup.addView(text("వాయిస్ భాష", 16, INK), margin(20));
@@ -136,7 +136,7 @@ public class MainActivity extends Activity {
         setup.addView(m);
         check("జవాబు వాయిస్‌లో చెప్పు", "speak");
         check("అవసరమైతే స్క్రీన్‌షాట్ AI కి పంపు", "shots");
-        check("పేమెంట్ యాప్ తెరిస్తే Cheyyi ఆటోమేటిక్‌గా ఆఫ్", "autooff");
+        check("పేమెంట్ యాప్ తెరిస్తే Third Eye ఆటోమేటిక్‌గా ఆఫ్", "autooff");
         setContentView(sv);
     }
 
@@ -212,9 +212,9 @@ public class MainActivity extends Activity {
     private void consent() {
         new AlertDialog.Builder(this)
             .setTitle("స్క్రీన్ కంట్రోల్ అనుమతి")
-            .setMessage("మీరు పని ఇచ్చినప్పుడు Cheyyi, Accessibility ద్వారా స్క్రీన్ చదివి ట్యాప్, టైప్, స్క్రోల్ చేస్తుంది.\n\n"
+            .setMessage("మీరు పని ఇచ్చినప్పుడు Third Eye, Accessibility ద్వారా స్క్రీన్ చదివి ట్యాప్, టైప్, స్క్రోల్ చేస్తుంది.\n\n"
                 + "ఆ సమయంలో స్క్రీన్‌పై ఉన్న టెక్స్ట్ (మెసేజ్‌లు, పేర్లు కూడా), మీ యాప్‌ల పేర్లు, అవసరమైతే స్క్రీన్‌షాట్ Google Gemini కి వెళ్తాయి. ఉచిత ప్లాన్‌లో Google ఆ డేటాను తన ప్రొడక్ట్స్ మెరుగుపరచడానికి వాడుతుంది.\n\n"
-                + "బ్యాంక్, UPI యాప్‌లు, పాస్‌వర్డ్ స్క్రీన్‌లలో Cheyyi ఆగిపోతుంది. మాట్లాడు ఆన్‌లో ఉన్నప్పుడు ఫోన్ వాయిస్ సర్వీస్ మీ మాటలను టెక్స్ట్‌గా మారుస్తుంది.")
+                + "బ్యాంక్, UPI యాప్‌లు, పాస్‌వర్డ్ స్క్రీన్‌లలో Third Eye ఆగిపోతుంది. మాట్లాడు ఆన్‌లో ఉన్నప్పుడు ఫోన్ వాయిస్ సర్వీస్ మీ మాటలను టెక్స్ట్‌గా మారుస్తుంది.")
             .setNegativeButton("వద్దు", null)
             .setPositiveButton("ఒప్పుకుంటున్నాను", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
                 sp.edit().putBoolean("consent2", true).apply();

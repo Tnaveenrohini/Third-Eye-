@@ -1,4 +1,4 @@
-package com.naveen.cheyyi;
+package com.naveen.thirdeye;
 import java.util.Arrays;
 import org.json.*;
 public class T {
@@ -35,7 +35,7 @@ public class T {
         t("not stop", !Commands.isStop("search for bus stop near me"));
         t("yes", Commands.isYes("అవును") && Commands.isYes("OK") && !Commands.isYes("yes but change the name"));
         t("no", Commands.isNo("వద్దు") && Commands.isNo("no") && !Commands.isNo("notes"));
-        t("wake", "torch on".equals(Commands.afterWake("Cheyyi torch on")) && Commands.afterWake("torch on") == null);
+        t("wake", "torch on".equals(Commands.afterWake("Third Eye torch on")) && "టార్చ్ ఆన్".equals(Commands.afterWake("థర్డ్ ఐ టార్చ్ ఆన్")) && Commands.afterWake("torch on") == null);
         System.out.println(bad == 0 ? "ALL OK" : bad + " failed");
         System.exit(bad);
     }

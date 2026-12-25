@@ -1,4 +1,4 @@
-package com.naveen.cheyyi;
+package com.naveen.thirdeye;
 
 import java.util.Collection;
 import java.util.Locale;
@@ -17,7 +17,7 @@ final class Commands {
     private static final Pattern STOP = p("stop|cancel|aagu|agu|aapu|apu|aagipo|aapey|ఆగు|ఆపు|ఆగిపో|ఆపేయ్|ఆపెయ్|ఆపేయి|స్టాప్|క్యాన్సిల్");
     private static final Pattern YES = p("(?:yes|yeah|ok|okay|avunu|sare|haan|అవును|సరే|ఓకే|ఎస్|యస్)" + DO);
     private static final Pattern NO = p("(?:no|vaddu|odhu|kaadu|don t|వద్దు|కాదు|నో)(?: .*)?");
-    private static final Pattern WAKE = Pattern.compile("^(?:hey |హే )?(?:cheyyi|cheyi|chey|చెయ్యి|చేయి|చెయ్)\\s+(.+)$");
+    private static final Pattern WAKE = Pattern.compile("^(?:hey |హే )?(?:third eye|థర్డ్ ?ఐ|తర్డ్ ?ఐ|మూడో కన్ను)\\s+(.+)$");
     private static final Pattern OPEN_A = Pattern.compile("^(?:open|launch|start)(?: the)? (.+?)(?: app)?$");
     private static final Pattern OPEN_B = Pattern.compile("^(.+?)(?: app| యాప్)? (?:open|ఓపెన్|teruvu|తెరువు|తెరవు|తెరవండి)" + DO + "$");
     private static final Pattern YT_A = Pattern.compile("^open " + YT + " and search(?: for)? (.+)$");
@@ -44,7 +44,7 @@ final class Commands {
     static boolean isYes(String s) { return YES.matcher(norm(s)).matches(); }
     static boolean isNo(String s) { return NO.matcher(norm(s)).matches(); }
 
-    /** The command after the name "Cheyyi", or null when the sentence doesn't start with it. */
+    /** The command after the name "Third Eye", or null when the sentence doesn't start with it. */
     static String afterWake(String s) {
         Matcher m = WAKE.matcher(norm(s));
         return m.matches() ? m.group(1) : null;

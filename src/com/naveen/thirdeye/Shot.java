@@ -1,4 +1,4 @@
-package com.naveen.cheyyi;
+package com.naveen.thirdeye;
 
 import android.accessibilityservice.AccessibilityService;
 import android.graphics.Bitmap;

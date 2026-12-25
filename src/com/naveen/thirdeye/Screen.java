@@ -1,4 +1,4 @@
-package com.naveen.cheyyi;
+package com.naveen.thirdeye;
 
 import android.graphics.Rect;
 import android.view.accessibility.AccessibilityNodeInfo;

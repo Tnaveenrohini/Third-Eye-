@@ -1,4 +1,4 @@
-package com.naveen.cheyyi.lite;
+package com.naveen.thirdeye.lite;
 
 import android.app.Activity;
 import android.app.SearchManager;

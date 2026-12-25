@@ -7,5 +7,5 @@
     android:canRetrieveWindowContent="true"
     android:canPerformGestures="true"
     android:canTakeScreenshot="true"
-    android:settingsActivity="com.naveen.cheyyi.MainActivity"
+    android:settingsActivity="com.naveen.thirdeye.MainActivity"
     android:notificationTimeout="50" />

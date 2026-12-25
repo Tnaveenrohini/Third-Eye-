@@ -1,4 +1,4 @@
-package com.naveen.cheyyi;
+package com.naveen.thirdeye;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;

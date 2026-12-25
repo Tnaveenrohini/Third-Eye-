@@ -11,6 +11,6 @@ dalvik-exchange --dex --min-sdk-version=26 --output=build/classes.dex build/clas
 zipalign -f 4 build/u.apk build/a.apk
 [ -f ../signing.env ] && . ./../signing.env
 export KS_PASS="${KS_PASS:?Set KS_PASS or put it in signing.env}"
-[ -f ../cheyyi.keystore ] || keytool -genkeypair -keystore ../cheyyi.keystore -storepass "$KS_PASS" -keypass "$KS_PASS" -alias cheyyi -keyalg RSA -keysize 2048 -validity 10000 -dname CN=Cheyyi
-apksigner sign --ks ../cheyyi.keystore --ks-pass env:KS_PASS --out build/Cheyyi-Lite.apk build/a.apk
-apksigner verify -v --min-sdk-version 26 build/Cheyyi-Lite.apk | head -5
+[ -f ../thirdeye.keystore ] || keytool -genkeypair -keystore ../thirdeye.keystore -storepass "$KS_PASS" -keypass "$KS_PASS" -alias thirdeye -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Third Eye"
+apksigner sign --ks ../thirdeye.keystore --ks-pass env:KS_PASS --out build/ThirdEye-Lite.apk build/a.apk
+apksigner verify -v --min-sdk-version 26 build/ThirdEye-Lite.apk | head -5

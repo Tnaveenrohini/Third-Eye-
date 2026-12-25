@@ -1,4 +1,4 @@
-package com.naveen.cheyyi;
+package com.naveen.thirdeye;
 
 import java.util.List;
 import java.util.Locale;
@@ -31,7 +31,7 @@ final class Safety {
         return moneyPackage(pkg);
     }
 
-    /** Bank and payment apps: Cheyyi turns itself off when one of these opens. */
+    /** Bank and payment apps: Third Eye turns itself off when one of these opens. */
     static boolean moneyPackage(String pkg) {
         String p = pkg.toLowerCase(Locale.ROOT);
         for (String b : MONEY) if (p.contains(b)) return true;

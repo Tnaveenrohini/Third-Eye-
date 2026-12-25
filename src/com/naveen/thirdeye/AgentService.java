@@ -1,4 +1,4 @@
-package com.naveen.cheyyi;
+package com.naveen.thirdeye;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
@@ -69,7 +69,7 @@ public class AgentService extends AccessibilityService {
         Pending(boolean t, Overlay.Answer a) { typed = t; answer = a; }
     }
 
-    private SharedPreferences prefs() { return getSharedPreferences("cheyyi", 0); }
+    private SharedPreferences prefs() { return getSharedPreferences("thirdeye", 0); }
 
     @Override protected void onServiceConnected() {
         live = this;
@@ -90,7 +90,7 @@ public class AgentService extends AccessibilityService {
         if (e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || p == null) return;
         // Payment apps can refuse to work while an Accessibility app is on, so step aside.
         if (Safety.moneyPackage(p.toString()) && prefs().getBoolean("autooff", true))
-            turnOff("పేమెంట్ యాప్ కోసం Cheyyi ఆఫ్ అయ్యింది. తర్వాత Accessibility లో ఆన్ చేయండి.");
+            turnOff("పేమెంట్ యాప్ కోసం Third Eye ఆఫ్ అయ్యింది. తర్వాత Accessibility లో ఆన్ చేయండి.");
     }
 
     @Override public void onInterrupt() { }
@@ -121,9 +121,9 @@ public class AgentService extends AccessibilityService {
     boolean startSession() {
         if (session) return true;
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        nm.createNotificationChannel(new NotificationChannel("voice", "Cheyyi వాయిస్", NotificationManager.IMPORTANCE_LOW));
+        nm.createNotificationChannel(new NotificationChannel("voice", "Third Eye వాయిస్", NotificationManager.IMPORTANCE_LOW));
         Notification n = new Notification.Builder(this, "voice").setSmallIcon(R.drawable.ic_fg)
-            .setContentTitle("Cheyyi వింటోంది").setContentText("ఆపడానికి ఇక్కడ నొక్కండి").setOngoing(true)
+            .setContentTitle("Third Eye వింటోంది").setContentText("ఆపడానికి ఇక్కడ నొక్కండి").setOngoing(true)
             .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE)).build();
         try {
             if (Build.VERSION.SDK_INT >= 30) startForeground(1, n, 128 /* FOREGROUND_SERVICE_TYPE_MICROPHONE */);
@@ -168,7 +168,7 @@ public class AgentService extends AccessibilityService {
 
     private void onHeard(String s) {
         lastHeard = SystemClock.uptimeMillis();
-        boolean music = music(); // a song or video can sound like the owner, so then only "stop" or "Cheyyi ..." counts
+        boolean music = music(); // a song or video can sound like the owner, so then only "stop" or "Third Eye ..." counts
         Pending p = pending;
         if (p != null) {
             if (Commands.isStop(s)) { stopTask(); return; }
@@ -197,7 +197,7 @@ public class AgentService extends AccessibilityService {
             main.removeCallbacks(unmute);
             main.postDelayed(unmute, 20000);
         } });
-        tts.speak(s, TextToSpeech.QUEUE_FLUSH, null, "cheyyi");
+        tts.speak(s, TextToSpeech.QUEUE_FLUSH, null, "thirdeye");
     }
 
     // ---- Tasks ----
@@ -238,7 +238,7 @@ public class AgentService extends AccessibilityService {
         private String lastTyped = "";
         private int model;
 
-        Task(String c) { super("cheyyi-task"); command = c; }
+        Task(String c) { super("thirdeye-task"); command = c; }
 
         void cancel() { stop = true; ai.cancel(); interrupt(); }
 
@@ -318,7 +318,7 @@ public class AgentService extends AccessibilityService {
 
         private String loop(Map<String, String> apps) throws Stopped {
             String key = Secrets.get(AgentService.this);
-            if (key.isEmpty()) return "ఈ పనికి AI కావాలి. Cheyyi లో Gemini API key పెట్టండి.";
+            if (key.isEmpty()) return "ఈ పనికి AI కావాలి. Third Eye లో Gemini API key పెట్టండి.";
             for (int i = 0; i < MainActivity.MODELS.length; i++) if (MainActivity.MODELS[i].equals(prefs().getString("model", ""))) model = i;
             overlay.show("మొదలు పెడుతున్నాను…");
             if (Screen.read(AgentService.this).pkg.equals(getPackageName())) { performGlobalAction(GLOBAL_ACTION_HOME); settle(700, 2000); }
@@ -476,7 +476,7 @@ public class AgentService extends AccessibilityService {
         private String clear(Screen.Item it, boolean risky, Screen s) throws Stopped {
             String name = it.label.isEmpty() ? Safety.idName(it.viewId) : it.label;
             if (Safety.forbidden(name)) return "refused: not allowed in this app";
-            if (s.pkg.contains("settings") && Commands.norm(name).contains("cheyyi")) return "refused: Cheyyi does not change its own settings";
+            if (s.pkg.contains("settings") && Commands.norm(name).contains("third eye")) return "refused: Third Eye does not change its own settings";
             boolean sw = s.pkg.contains("settings") && it.kind.startsWith("switch");
             if (risky || Safety.needsConfirm(it.label, it.viewId, sw)) {
                 if (!allowed("“" + (name.isEmpty() ? "పేరు లేని బటన్" : name) + "” నొక్కనా?", s)) return "owner said NO; do not try this again";

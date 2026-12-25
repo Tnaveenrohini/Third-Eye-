@@ -1,4 +1,4 @@
-package com.naveen.cheyyi;
+package com.naveen.thirdeye;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -19,16 +19,16 @@ final class Secrets {
     private static SecretKey master() throws GeneralSecurityException, java.io.IOException {
         KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
         ks.load(null);
-        SecretKey k = (SecretKey) ks.getKey("cheyyi", null);
+        SecretKey k = (SecretKey) ks.getKey("thirdeye", null);
         if (k != null) return k;
         KeyGenerator g = KeyGenerator.getInstance("AES", "AndroidKeyStore");
-        g.init(new KeyGenParameterSpec.Builder("cheyyi", KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+        g.init(new KeyGenParameterSpec.Builder("thirdeye", KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes("GCM").setEncryptionPaddings("NoPadding").build());
         return g.generateKey();
     }
 
     static String get(Context c) {
-        SharedPreferences sp = c.getSharedPreferences("cheyyi", 0);
+        SharedPreferences sp = c.getSharedPreferences("thirdeye", 0);
         String v = sp.getString("key2", "");
         if (v.isEmpty()) return "";
         try {
@@ -40,7 +40,7 @@ final class Secrets {
     }
 
     static boolean put(Context c, String key) {
-        SharedPreferences.Editor e = c.getSharedPreferences("cheyyi", 0).edit().remove("key");
+        SharedPreferences.Editor e = c.getSharedPreferences("thirdeye", 0).edit().remove("key");
         try {
             if (key.isEmpty()) { e.remove("key2").apply(); return true; }
             Cipher x = Cipher.getInstance("AES/GCM/NoPadding");
