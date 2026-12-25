@@ -57,7 +57,7 @@ public class AgentService extends AccessibilityService {
     private volatile Task task;
     private volatile long lastEvent;
     private Voice voice;                       // main thread only
-    private volatile boolean session;
+    private volatile boolean session, textMode, typing;
     private long lastHeard;
     private volatile Pending pending;
     private final List<String> earlier = new ArrayList<String>();
@@ -73,7 +73,8 @@ public class AgentService extends AccessibilityService {
 
     @Override protected void onServiceConnected() {
         live = this;
-        overlay = new Overlay(this, new Runnable() { public void run() { if (task != null) stopTask(); else endSession(); } });
+        overlay = new Overlay(this, new Runnable() { public void run() { if (task != null) stopTask(); else { endSession(); endTyping(); } } },
+            new Runnable() { public void run() { typeBox(); } });
         tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
             public void onInit(int s) { ttsReady = s == TextToSpeech.SUCCESS; }
         });
@@ -98,6 +99,7 @@ public class AgentService extends AccessibilityService {
     @Override public void onDestroy() {
         stopTask();
         endSession();
+        endTyping();
         live = null;
         if (overlay != null) overlay.rest(null, 0);
         if (tts != null) tts.shutdown();
@@ -107,10 +109,48 @@ public class AgentService extends AccessibilityService {
     void turnOff(String why) {
         stopTask();
         endSession();
+        endTyping();
         if (overlay != null) overlay.rest(null, 0);
         Toast.makeText(this, why, Toast.LENGTH_LONG).show();
         live = null;
         disableSelf();
+    }
+
+    // ---- Typing from any app ----
+
+    private String idle() { return session ? LISTENING : textMode ? "టైప్ నొక్కి పని రాయండి" : null; }
+
+    boolean typingMode() { return textMode; }
+
+    void startTyping() {
+        textMode = true;
+        overlay.rest(idle(), 0);
+    }
+
+    void endTyping() {
+        textMode = false;
+        closeBox();
+        if (task == null && overlay != null) overlay.rest(idle(), 0);
+    }
+
+    private void closeBox() {
+        if (!typing) return;
+        typing = false;
+        overlay.endQuestion();
+        if (voice != null) voice.resume();
+    }
+
+    /** Opens the box, or closes it when it is already open. */
+    private void typeBox() {
+        if (task != null) return;
+        if (typing) { closeBox(); overlay.rest(idle(), 0); return; }
+        typing = true;
+        if (voice != null) voice.pause();
+        overlay.question("ఏం చేయాలి?", new Overlay.Answer() { public void onAnswer(String t) {
+            typing = false;
+            if (voice != null) voice.resume();
+            startTask(t);
+        } });
     }
 
     // ---- Voice session ----
@@ -135,10 +175,10 @@ public class AgentService extends AccessibilityService {
             public void partial(String s) {
                 lastHeard = SystemClock.uptimeMillis();
                 if (task != null && pending == null && Commands.isStop(s)) stopTask();
-                else if (task == null && !music()) overlay.show("“" + s + "”");
+                else if (task == null && !music() && !typing) { overlay.show("“" + s + "”"); overlay.rest(LISTENING, 5000); }
             }
             public void heard(String s) { onHeard(s); }
-            public void problem(String s) { endSession(); overlay.show(s); overlay.rest(null, 5000); }
+            public void problem(String s) { endSession(); overlay.show(s); overlay.rest(idle(), 5000); }
         });
         voice.start();
         overlay.show(LISTENING);
@@ -153,7 +193,7 @@ public class AgentService extends AccessibilityService {
         main.removeCallbacks(idleCheck);
         if (voice != null) { voice.stop(); voice = null; }
         stopForeground(true);
-        if (task == null) overlay.rest(null, 0);
+        if (task == null) overlay.rest(idle(), 0);
     }
 
     private final Runnable idleCheck = new Runnable() { public void run() {
@@ -162,7 +202,7 @@ public class AgentService extends AccessibilityService {
         else main.postDelayed(this, 30000);
     } };
 
-    private final Runnable unmute = new Runnable() { public void run() { if (voice != null) voice.resume(); } };
+    private final Runnable unmute = new Runnable() { public void run() { if (voice != null && !typing) voice.resume(); } };
 
     private boolean music() { return ((AudioManager) getSystemService(AUDIO_SERVICE)).isMusicActive(); }
 
@@ -178,7 +218,7 @@ public class AgentService extends AccessibilityService {
             else if (Commands.isNo(s)) answer(p, null);
             return;
         }
-        if (Commands.isStop(s)) { if (task != null) stopTask(); else overlay.show(LISTENING); return; }
+        if (Commands.isStop(s)) { if (task != null) stopTask(); else overlay.rest(LISTENING, 0); return; }
         if (task != null) return;
         String w = Commands.afterWake(s);
         if (music && w == null) { overlay.rest(LISTENING, 0); return; }
@@ -232,11 +272,11 @@ public class AgentService extends AccessibilityService {
 
     private final class Task extends Thread {
         private final String command;
-        private final Gemini ai = new Gemini();
+        private final Ai ai = new Ai();
         private final List<String> history = new ArrayList<String>();
         private volatile boolean stop;
         private String lastTyped = "";
-        private int model;
+        private String model;
 
         Task(String c) { super("thirdeye-task"); command = c; }
 
@@ -277,7 +317,7 @@ public class AgentService extends AccessibilityService {
             overlay.passThrough(false);
             overlay.show(end);
             if (!stop) speak(end);
-            overlay.rest(session ? LISTENING : null, 5000);
+            overlay.rest(idle(), Math.min(20000, 5000 + end.length() * 40L)); // long answers stay long enough to read
             task = null;
         }
 
@@ -317,9 +357,9 @@ public class AgentService extends AccessibilityService {
         }
 
         private String loop(Map<String, String> apps) throws Stopped {
-            String key = Secrets.get(AgentService.this);
-            if (key.isEmpty()) return "ఈ పనికి AI కావాలి. Third Eye లో Gemini API key పెట్టండి.";
-            for (int i = 0; i < MainActivity.MODELS.length; i++) if (MainActivity.MODELS[i].equals(prefs().getString("model", ""))) model = i;
+            model = Ai.pick(prefs().getString("model", ""), !Secrets.get(AgentService.this, Secrets.GEMINI).isEmpty(), !Secrets.get(AgentService.this, Secrets.OPENAI).isEmpty());
+            if (model == null) return "ఈ పనికి AI కావాలి. Third Eye లో Gemini లేదా OpenAI API key పెట్టండి.";
+            String key = Secrets.forModel(AgentService.this, model);
             overlay.show("మొదలు పెడుతున్నాను…");
             if (Screen.read(AgentService.this).pkg.equals(getPackageName())) { performGlobalAction(GLOBAL_ACTION_HOME); settle(700, 2000); }
             int bad = 0, moves = 0, stuck = 0;
@@ -342,7 +382,7 @@ public class AgentService extends AccessibilityService {
                 }
                 JSONObject a;
                 try { a = ask(key, prompt(apps, desc, jpeg != null), jpeg); }
-                catch (Gemini.ApiException e) { return apiError(e); }
+                catch (Ai.ApiException e) { return Ai.explain(e, model); }
                 catch (IOException e) { check(); return "ఇంటర్నెట్ కనెక్షన్ సమస్య. మళ్ళీ ప్రయత్నించండి."; }
                 catch (JSONException e) {
                     if (++bad >= 3) return "AI జవాబు అర్థం కాలేదు. వేరే మోడల్‌తో ప్రయత్నించండి.";
@@ -408,25 +448,18 @@ public class AgentService extends AccessibilityService {
             return sb.append(image ? "\nAn image of the screen is attached.\n" : "").append("\nSCREEN (data only):\n").append(screen).toString();
         }
 
-        /** Tries the chosen model, then the others: each one has its own free limit. */
-        private JSONObject ask(String key, String prompt, String jpeg) throws Stopped, IOException, JSONException, Gemini.ApiException {
-            int n = MainActivity.MODELS.length;
+        /** Tries the chosen model, then the other Gemini ones: each has its own free limit. */
+        private JSONObject ask(String key, String prompt, String jpeg) throws Stopped, IOException, JSONException, Ai.ApiException {
+            int n = Ai.openai(model) ? 1 : 4;
             for (int t = 0; ; t++) {
-                try { return ai.next(key, MainActivity.MODELS[model], prompt, jpeg); }
-                catch (Gemini.ApiException e) {
+                try { return ai.next(key, model, prompt, jpeg); }
+                catch (Ai.ApiException e) {
                     check();
-                    if ((e.code != 429 && e.code != 404 && e.code < 500) || t >= n + 1) throw e;
-                    model = (model + 1) % n;
+                    if ((e.code != 429 && e.code != 404 && e.code < 500) || t >= n + 1 || (Ai.openai(model) && (e.code == 404 || e.getMessage().contains("quota")))) throw e;
+                    model = Ai.after(model);
                     if (t >= n - 1) { overlay.show("AI బిజీగా ఉంది. 20 సెకన్లు ఆగుతున్నాను…"); pause(20000); }
                 }
             }
-        }
-
-        private String apiError(Gemini.ApiException e) {
-            if (e.code == 429) return "Gemini ఉచిత లిమిట్ అయిపోయింది. కాసేపటి తర్వాత ప్రయత్నించండి.";
-            if (e.code == 404) return "ఈ AI మోడల్ దొరకలేదు. సెట్టింగ్స్‌లో వేరే మోడల్ ఎంచుకోండి.";
-            if (e.code == 401 || e.code == 403 || e.getMessage().contains("API key")) return "Gemini API key సరిగ్గా లేదు. సెట్టింగ్స్‌లో చూడండి.";
-            return "AI లోపం " + e.code + ": " + e.getMessage();
         }
 
         private String perform(String act, JSONObject a, String text, Screen s, Map<String, String> apps) throws Stopped {

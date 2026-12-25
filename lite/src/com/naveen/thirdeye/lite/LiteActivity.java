@@ -43,10 +43,10 @@ import org.json.JSONObject;
 
 /** Does tasks through normal Android intents only: no Accessibility, no reading of other apps. */
 public class LiteActivity extends Activity {
-    static final String[] MODELS = { "gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.1-flash-lite" };
+    private static final String[] MODELS = Ai.MODELS;
     private static final String INK = "#14231F", MUTED = "#4C5B56", LEAF = "#0B6B50";
     private SharedPreferences sp;
-    private EditText command, key;
+    private EditText command, key, key2;
     private TextView status;
     private Button run;
     private TextToSpeech tts;
@@ -83,6 +83,7 @@ public class LiteActivity extends Activity {
         run = button("చెయ్యి", LEAF, "#FFFFFF", new View.OnClickListener() { public void onClick(View x) { go(); } });
         v.addView(run, tall(10));
         status = text("", 17, INK);
+        status.setTextIsSelectable(true);
         v.addView(status, margin(16));
 
         TextView st = text("సెట్టింగ్స్", 20, INK);
@@ -92,14 +93,26 @@ public class LiteActivity extends Activity {
         key = new EditText(this);
         key.setHint("ఇక్కడ paste చేయండి");
         key.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        key.setText(sp.getString("key", ""));
+        if (!sp.getString("key", "").isEmpty()) Secrets.put(this, Secrets.GEMINI, sp.getString("key", "")); // from version 1
+        key.setText(Secrets.get(this, Secrets.GEMINI));
         key.setPadding(dp(16), dp(12), dp(16), dp(12));
         key.setBackground(round("#FFFFFF", "#B9C7C1"));
         v.addView(key, margin(8));
         v.addView(button("ఉచిత key తీసుకోండి", "#FFFFFF", LEAF, new View.OnClickListener() { public void onClick(View x) {
             start(new Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")));
         } }), tall(8));
-        v.addView(text("AI మోడల్", 16, INK), margin(20));
+        v.addView(text("ChatGPT (OpenAI) API key", 16, INK), margin(20));
+        key2 = new EditText(this);
+        key2.setHint("sk-… ఇక్కడ paste చేయండి");
+        key2.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        key2.setText(Secrets.get(this, Secrets.OPENAI));
+        key2.setPadding(dp(16), dp(12), dp(16), dp(12));
+        key2.setBackground(round("#FFFFFF", "#B9C7C1"));
+        v.addView(key2, margin(8));
+        v.addView(button("OpenAI key తీసుకోండి (డబ్బు కావాలి)", "#FFFFFF", LEAF, new View.OnClickListener() { public void onClick(View x) {
+            start(new Intent(Intent.ACTION_VIEW, Uri.parse("https://platform.openai.com/api-keys")));
+        } }), tall(8));
+        v.addView(text("AI మోడల్ (gpt = ChatGPT)", 16, INK), margin(20));
         Spinner m = new Spinner(this);
         m.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, MODELS));
         for (int i = 0; i < MODELS.length; i++) if (MODELS[i].equals(sp.getString("model", MODELS[0]))) m.setSelection(i);
@@ -109,13 +122,17 @@ public class LiteActivity extends Activity {
         });
         m.setMinimumHeight(dp(48));
         v.addView(m);
-        v.addView(text("మీరు చెప్పిన పని, మీ యాప్‌ల పేర్లు Google Gemini కి వెళ్తాయి. ఉచిత ప్లాన్‌లో Google ఆ డేటాను తన ప్రొడక్ట్స్ మెరుగుపరచడానికి వాడుతుంది.", 14, MUTED), margin(16));
+        v.addView(text("మీరు చెప్పిన పని, మీ యాప్‌ల పేర్లు మీరు ఎంచుకున్న AI కి (Google Gemini లేదా OpenAI) వెళ్తాయి. Gemini ఉచిత ప్లాన్‌లో Google ఆ డేటాను తన ప్రొడక్ట్స్ మెరుగుపరచడానికి వాడుతుంది.", 14, MUTED), margin(16));
         setContentView(sv);
     }
 
     @Override protected void onPause() { super.onPause(); saveKey(); }
     @Override protected void onDestroy() { tts.shutdown(); super.onDestroy(); }
-    private void saveKey() { sp.edit().putString("key", key.getText().toString().trim()).apply(); }
+    private void saveKey() { save(key, Secrets.GEMINI); save(key2, Secrets.OPENAI); }
+    private void save(EditText e, String name) {
+        String k = e.getText().toString().trim();
+        if (!k.equals(Secrets.get(this, name)) && !Secrets.put(this, name, k)) status.setText("Key సేవ్ కాలేదు");
+    }
 
     private void listen(String lang) {
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -135,10 +152,12 @@ public class LiteActivity extends Activity {
 
     private void go() {
         saveKey();
-        final String c = command.getText().toString().trim(), k = sp.getString("key", ""), m = sp.getString("model", MODELS[0]);
+        final String c = command.getText().toString().trim();
+        final String m = Ai.pick(sp.getString("model", ""), !Secrets.get(this, Secrets.GEMINI).isEmpty(), !Secrets.get(this, Secrets.OPENAI).isEmpty());
+        final String k = m == null ? "" : Secrets.forModel(this, m);
         if (busy) return;
         if (c.isEmpty()) { say("ముందు పని చెప్పండి"); return; }
-        if (k.isEmpty()) { say("ముందు కింద Gemini API key పెట్టండి"); return; }
+        if (k.isEmpty()) { say("ముందు కింద Gemini లేదా OpenAI API key పెట్టండి"); return; }
         busy = true;
         run.setEnabled(false);
         status.setText("ఆలోచిస్తున్నాను…");
@@ -150,12 +169,9 @@ public class LiteActivity extends Activity {
         new Thread() { public void run() {
             JSONObject a = null;
             String err = null;
-            try { a = new Gemini().next(k, m, prompt); }
-            catch (Gemini.ApiException e) {
-                err = e.code == 429 ? "Gemini ఉచిత లిమిట్ అయిపోయింది. కాసేపటి తర్వాత ప్రయత్నించండి."
-                    : e.code == 404 ? "ఈ మోడల్ దొరకలేదు. కింద వేరే మోడల్ ఎంచుకోండి."
-                    : e.code == 401 || e.code == 403 || e.getMessage().contains("API key") ? "Gemini API key సరిగ్గా లేదు."
-                    : "AI లోపం " + e.code + ": " + e.getMessage();
+            try { a = new Ai().next(k, m, prompt); }
+            catch (Ai.ApiException e) {
+                err = Ai.explain(e, m);
             } catch (IOException e) { err = "ఇంటర్నెట్ కనెక్షన్ సమస్య."; }
             catch (JSONException e) { err = "AI జవాబు అర్థం కాలేదు. మళ్ళీ ప్రయత్నించండి."; }
             final JSONObject fa = a;

@@ -1,9 +1,9 @@
 # Third Eye
-AI phone control app (personal use). Speak or type a task; the app reads the screen through Accessibility, asks Gemini for the next step, and taps, types and scrolls.
+AI phone control app (personal use). Speak or type a task; the app reads the screen through Accessibility, asks Gemini or OpenAI for the next step, and taps, types and scrolls.
 
 - `Safety.java`: blocked bank/payment apps, password/OTP screens, actions that need a yes
 - `AgentService.java`: the step loop and phone actions
-- `Screen.java`: screen reader, `Gemini.java`: AI calls, `Overlay.java`: STOP panel
+- `Screen.java`: screen reader, `Ai.java`: Gemini and OpenAI calls, `Overlay.java`: STOP panel
 - `Commands.java`: Telugu/English commands that need no AI, `Voice.java`: continuous listening
 - `Shot.java`: screenshots for the AI, `Secrets.java`: encrypted API key
 - Build: `./build.sh` (packages listed in the file). Output: `build/ThirdEye.apk`

@@ -30,13 +30,13 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
-    static final String[] MODELS = { "gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.1-flash-lite" };
+    private static final String[] MODELS = Ai.MODELS;
     private static final String INK = "#14231F", MUTED = "#4C5B56", LEAF = "#0B6B50";
     private SharedPreferences sp;
-    private EditText command, key;
+    private EditText command, key, key2;
     private TextView last, serviceState;
     private LinearLayout setup, recent;
-    private Button serviceBtn, talk;
+    private Button serviceBtn, talk, type;
 
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
@@ -73,7 +73,18 @@ public class MainActivity extends Activity {
 
         v.addView(button("రాసిన పని చెయ్యి", "#FFFFFF", LEAF, new View.OnClickListener() { public void onClick(View x) { go(); } }), tall(10));
 
+        type = button("", "#FFFFFF", LEAF, new View.OnClickListener() { public void onClick(View x) {
+            AgentService a = AgentService.live;
+            if (a != null && a.typingMode()) { a.endTyping(); onResume(); return; }
+            saveKey();
+            if (!ready()) return;
+            a.startTyping();
+            moveTaskToBack(true);
+        } });
+        v.addView(type, tall(10));
+
         last = text("", 15, MUTED);
+        last.setTextIsSelectable(true);
         v.addView(last, margin(16));
 
         recent = new LinearLayout(this);
@@ -113,8 +124,8 @@ public class MainActivity extends Activity {
         key = new EditText(this);
         key.setHint("ఇక్కడ paste చేయండి");
         key.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        if (!sp.getString("key", "").isEmpty()) Secrets.put(this, sp.getString("key", "")); // from version 1
-        key.setText(Secrets.get(this));
+        if (!sp.getString("key", "").isEmpty()) Secrets.put(this, Secrets.GEMINI, sp.getString("key", "")); // from version 1
+        key.setText(Secrets.get(this, Secrets.GEMINI));
         key.setPadding(dp(16), dp(12), dp(16), dp(12));
         key.setBackground(round("#FFFFFF", 16, "#B9C7C1"));
         setup.addView(key, margin(8));
@@ -122,7 +133,19 @@ public class MainActivity extends Activity {
             open(new Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")));
         } }), tall(8));
 
-        setup.addView(text("AI మోడల్", 16, INK), margin(20));
+        setup.addView(text("ChatGPT (OpenAI) API key", 16, INK), margin(20));
+        key2 = new EditText(this);
+        key2.setHint("sk-… ఇక్కడ paste చేయండి");
+        key2.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        key2.setText(Secrets.get(this, Secrets.OPENAI));
+        key2.setPadding(dp(16), dp(12), dp(16), dp(12));
+        key2.setBackground(round("#FFFFFF", 16, "#B9C7C1"));
+        setup.addView(key2, margin(8));
+        setup.addView(button("OpenAI key తీసుకోండి (డబ్బు కావాలి)", "#FFFFFF", LEAF, new View.OnClickListener() { public void onClick(View x) {
+            open(new Intent(Intent.ACTION_VIEW, Uri.parse("https://platform.openai.com/api-keys")));
+        } }), tall(8));
+
+        setup.addView(text("AI మోడల్ (gpt = ChatGPT)", 16, INK), margin(20));
         Spinner m = new Spinner(this);
         ArrayAdapter<String> ad = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, MODELS);
         m.setAdapter(ad);
@@ -147,6 +170,7 @@ public class MainActivity extends Activity {
         serviceBtn.setVisibility(on ? View.GONE : View.VISIBLE);
         last.setText(sp.getString("last", ""));
         AgentService s = AgentService.live;
+        type.setText(s != null && s.typingMode() ? "టైప్ బాక్స్ ఆపు" : "ఏ యాప్‌లోనైనా టైప్ చెయ్యి");
         talk.setText(s != null && s.listening() ? "వినడం ఆపు" : "మాట్లాడు");
         recent.removeAllViews();
         for (final String c : sp.getString("recent", "").split("\n")) if (!c.isEmpty()) {
@@ -180,7 +204,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean ready() {
-        if (!sp.getBoolean("consent2", false)) { consent(); return false; }
+        if (!sp.getBoolean("consent3", false)) { consent(); return false; }
         if (AgentService.live == null) { toast("ముందు Accessibility ఆన్ చేయండి"); return false; }
         return true;
     }
@@ -207,17 +231,22 @@ public class MainActivity extends Activity {
 
     @Override protected void onPause() { super.onPause(); saveKey(); }
 
-    private void saveKey() { String k = key.getText().toString().trim(); if (!k.equals(Secrets.get(this)) && !Secrets.put(this, k)) toast("Key సేవ్ కాలేదు"); }
+    private void saveKey() { save(key, Secrets.GEMINI); save(key2, Secrets.OPENAI); }
+
+    private void save(EditText e, String name) {
+        String k = e.getText().toString().trim();
+        if (!k.equals(Secrets.get(this, name)) && !Secrets.put(this, name, k)) toast("Key సేవ్ కాలేదు");
+    }
 
     private void consent() {
         new AlertDialog.Builder(this)
             .setTitle("స్క్రీన్ కంట్రోల్ అనుమతి")
             .setMessage("మీరు పని ఇచ్చినప్పుడు Third Eye, Accessibility ద్వారా స్క్రీన్ చదివి ట్యాప్, టైప్, స్క్రోల్ చేస్తుంది.\n\n"
-                + "ఆ సమయంలో స్క్రీన్‌పై ఉన్న టెక్స్ట్ (మెసేజ్‌లు, పేర్లు కూడా), మీ యాప్‌ల పేర్లు, అవసరమైతే స్క్రీన్‌షాట్ Google Gemini కి వెళ్తాయి. ఉచిత ప్లాన్‌లో Google ఆ డేటాను తన ప్రొడక్ట్స్ మెరుగుపరచడానికి వాడుతుంది.\n\n"
+                + "ఆ సమయంలో స్క్రీన్‌పై ఉన్న టెక్స్ట్ (మెసేజ్‌లు, పేర్లు కూడా), మీ యాప్‌ల పేర్లు, అవసరమైతే స్క్రీన్‌షాట్ మీరు ఎంచుకున్న AI కి (Google Gemini లేదా OpenAI) వెళ్తాయి. Gemini ఉచిత ప్లాన్‌లో Google ఆ డేటాను తన ప్రొడక్ట్స్ మెరుగుపరచడానికి వాడుతుంది.\n\n"
                 + "బ్యాంక్, UPI యాప్‌లు, పాస్‌వర్డ్ స్క్రీన్‌లలో Third Eye ఆగిపోతుంది. మాట్లాడు ఆన్‌లో ఉన్నప్పుడు ఫోన్ వాయిస్ సర్వీస్ మీ మాటలను టెక్స్ట్‌గా మారుస్తుంది.")
             .setNegativeButton("వద్దు", null)
             .setPositiveButton("ఒప్పుకుంటున్నాను", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
-                sp.edit().putBoolean("consent2", true).apply();
+                sp.edit().putBoolean("consent3", true).apply();
                 open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
             } }).show();
     }

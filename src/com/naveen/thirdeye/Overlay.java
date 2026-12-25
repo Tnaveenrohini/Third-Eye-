@@ -23,14 +23,16 @@ final class Overlay {
     private final Context ctx;
     private final WindowManager wm;
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private final Runnable onStop;
+    private final Runnable onStop, onType;
     private LinearLayout box, extra;
+    private Button typeBtn;
     private TextView status;
     private WindowManager.LayoutParams lp;
 
-    Overlay(Context c, Runnable onStop) {
+    Overlay(Context c, Runnable onStop, Runnable onType) {
         ctx = c;
         this.onStop = onStop;
+        this.onType = onType;
         wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE);
     }
 
@@ -40,6 +42,7 @@ final class Overlay {
         ui.post(new Runnable() { public void run() {
             if (box == null) build();
             status.setText(text);
+            typeBtn.setVisibility(View.GONE);
         } });
     }
 
@@ -58,6 +61,9 @@ final class Overlay {
         status.setTextSize(15);
         status.setMaxLines(8);
         row.addView(status, new LinearLayout.LayoutParams(0, -2, 1));
+        typeBtn = button("టైప్", "#0B8A66", new View.OnClickListener() { public void onClick(View v) { onType.run(); } });
+        typeBtn.setVisibility(View.GONE);
+        row.addView(typeBtn);
         row.addView(button("ఆపు", "#D8402B", new View.OnClickListener() { public void onClick(View v) { onStop.run(); } }));
         b.addView(row);
         extra = new LinearLayout(ctx);
@@ -158,7 +164,7 @@ final class Overlay {
 
     private String idle; // shown between tasks while listening; null = remove the panel
     private final Runnable settle = new Runnable() { public void run() {
-        if (idle != null) { if (box == null) build(); status.setText(idle); return; }
+        if (idle != null) { if (box == null) build(); status.setText(idle); typeBtn.setVisibility(View.VISIBLE); return; }
         if (box == null) return;
         try { wm.removeView(box); } catch (RuntimeException ignored) { }
         box = null;

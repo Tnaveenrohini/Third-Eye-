@@ -12,9 +12,13 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
-/** Keeps the Gemini key encrypted with a key held by the phone's Android Keystore. */
+/** Keeps the AI keys encrypted with a key held by the phone's Android Keystore. */
 final class Secrets {
+    static final String GEMINI = "key2", OPENAI = "openai2";
+
     private Secrets() {}
+
+    static String forModel(Context c, String model) { return get(c, Ai.openai(model) ? OPENAI : GEMINI); }
 
     private static SecretKey master() throws GeneralSecurityException, java.io.IOException {
         KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
@@ -27,9 +31,9 @@ final class Secrets {
         return g.generateKey();
     }
 
-    static String get(Context c) {
+    static String get(Context c, String name) {
         SharedPreferences sp = c.getSharedPreferences("thirdeye", 0);
-        String v = sp.getString("key2", "");
+        String v = sp.getString(name, "");
         if (v.isEmpty()) return "";
         try {
             String[] p = v.split(":");
@@ -39,14 +43,14 @@ final class Secrets {
         } catch (Exception e) { return ""; }
     }
 
-    static boolean put(Context c, String key) {
+    static boolean put(Context c, String name, String key) {
         SharedPreferences.Editor e = c.getSharedPreferences("thirdeye", 0).edit().remove("key");
         try {
-            if (key.isEmpty()) { e.remove("key2").apply(); return true; }
+            if (key.isEmpty()) { e.remove(name).apply(); return true; }
             Cipher x = Cipher.getInstance("AES/GCM/NoPadding");
             x.init(Cipher.ENCRYPT_MODE, master());
             byte[] d = x.doFinal(key.getBytes("UTF-8"));
-            e.putString("key2", Base64.encodeToString(x.getIV(), Base64.NO_WRAP) + ":" + Base64.encodeToString(d, Base64.NO_WRAP)).apply();
+            e.putString(name, Base64.encodeToString(x.getIV(), Base64.NO_WRAP) + ":" + Base64.encodeToString(d, Base64.NO_WRAP)).apply();
             return true;
         } catch (Exception ex) { return false; }
     }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Third Eye</string>
-    <string name="service_desc">మీరు చెప్పిన పని చేయడానికి Third Eye స్క్రీన్ చదివి, ట్యాప్, టైప్, స్క్రోల్ చేస్తుంది. మీరు పని ఇచ్చినప్పుడు మాత్రమే పనిచేస్తుంది. ఆ సమయంలో స్క్రీన్‌లోని టెక్స్ట్ Google Gemini కి వెళ్తుంది.</string>
+    <string name="service_desc">మీరు చెప్పిన పని చేయడానికి Third Eye స్క్రీన్ చదివి, ట్యాప్, టైప్, స్క్రోల్ చేస్తుంది. మీరు పని ఇచ్చినప్పుడు మాత్రమే పనిచేస్తుంది. ఆ సమయంలో స్క్రీన్‌లోని టెక్స్ట్ మీరు ఎంచుకున్న AI కి (Google Gemini లేదా OpenAI) వెళ్తుంది.</string>
 </resources>
