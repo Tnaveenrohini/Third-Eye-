@@ -1,0 +1,4 @@
+build/
+lite/build/
+*.keystore
+signing.env
