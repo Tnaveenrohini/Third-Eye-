@@ -169,7 +169,7 @@ public class LiteActivity extends Activity {
         new Thread() { public void run() {
             JSONObject a = null;
             String err = null;
-            try { a = new Ai().next(k, m, prompt); }
+            try { a = ask(k, m, prompt); }
             catch (Ai.ApiException e) {
                 err = Ai.explain(e, m);
             } catch (IOException e) { err = "ఇంటర్నెట్ కనెక్షన్ సమస్య."; }
@@ -183,6 +183,23 @@ public class LiteActivity extends Activity {
                 if (fe != null) status.setText(fe); else say(perform(fa, apps));
             } });
         } }.start();
+    }
+
+    /** A busy or used-up model is not the end: tries the other Gemini models, twice round. Runs off the main thread. */
+    private JSONObject ask(String k, String first, String prompt) throws Ai.ApiException, IOException, JSONException {
+        String m = first;
+        int n = Ai.openai(first) ? 1 : 4;
+        for (int t = 1; ; t++) {
+            try { return new Ai().next(k, m, prompt); }
+            catch (Ai.ApiException e) {
+                boolean busyNow = e.code == 429 || e.code >= 500, noCredit = Ai.openai(m) && e.getMessage().contains("quota");
+                if ((!busyNow && e.code != 404) || noCredit || (n == 1 && e.code == 404) || t >= 2 * n + (n == 1 ? 1 : 0)) throw e;
+                m = Ai.after(m);
+                final String now = m;
+                runOnUiThread(new Runnable() { public void run() { status.setText("AI బిజీగా ఉంది. మళ్ళీ ప్రయత్నిస్తున్నాను: " + now); } });
+                try { Thread.sleep(t % n == 0 ? 5000 : 500); } catch (InterruptedException x) { throw e; }
+            }
+        }
     }
 
     private Map<String, String> apps() {

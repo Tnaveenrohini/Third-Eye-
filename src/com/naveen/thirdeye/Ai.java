@@ -37,6 +37,7 @@ final class Ai {
         String m = e.getMessage(), who = openai(model) ? "OpenAI" : "Gemini";
         if (openai(model) && (e.code == 402 || m.contains("quota") || m.contains("billing") || m.contains("credit"))) return "OpenAI ఖాతాలో క్రెడిట్ లేదు. platform.openai.com లో క్రెడిట్ వేయాలి.";
         if (e.code == 429) return openai(model) ? "OpenAI లిమిట్ దాటింది. కాసేపటి తర్వాత ప్రయత్నించండి." : "Gemini ఉచిత లిమిట్ అయిపోయింది. కాసేపటి తర్వాత ప్రయత్నించండి.";
+        if (e.code >= 500) return who + " సర్వర్లు ఇప్పుడు చాలా బిజీగా ఉన్నాయి. 2 నిమిషాల తర్వాత మళ్ళీ ప్రయత్నించండి.";
         if (e.code == 404) return "ఈ AI మోడల్ దొరకలేదు. సెట్టింగ్స్‌లో వేరే మోడల్ ఎంచుకోండి.";
         if (e.code == 401 || e.code == 403 || m.contains("API key")) return who + " API key సరిగ్గా లేదు. సెట్టింగ్స్‌లో చూడండి.";
         return "AI లోపం " + e.code + ": " + m;
